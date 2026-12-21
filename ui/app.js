@@ -298,13 +298,9 @@ function installKeyboardShortcuts() {
   document.addEventListener('keydown', (e) => {
     const editing = isUserEditing();
 
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && editing) {
       e.preventDefault();
-      if (editing) {
-        document.activeElement.blur();
-      } else {
-        handleCancel();
-      }
+      document.activeElement.blur();
       return;
     }
 
@@ -319,11 +315,18 @@ function installKeyboardShortcuts() {
     if (editing) return;
 
     // Let the active view consume the key first (e.g. plan view's j/k/Space
-    // or graph view's Tab/A/Del). The view returns true if it handled the
-    // event; we then bail out so the global Enter→confirm fallback below
-    // doesn't fire.
+    // or graph view's Tab/A/Del/Escape-in-edge-mode). The view returns true
+    // if it handled the event; we then bail out so the global fallbacks below
+    // don't fire.
     const viewHandler = KEY_HANDLERS[inputData?.view];
     if (viewHandler && viewHandler(e)) return;
+
+    // Fallback: Escape cancels the review when no view consumed it.
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      handleCancel();
+      return;
+    }
 
     // Fallback: plain Enter confirms when no view consumed it.
     if (e.key === 'Enter' && !e.shiftKey) {
